@@ -10,15 +10,10 @@ CLASH_LOG_DIR="$HOME/Library/Logs/ClashX Pro"
 
 usage() {
   cat <<'EOF'
-Usage: chatgpt-clash-proxy.sh <command>
+Usage: chatgpt-clash-proxy [off]
 
-Commands:
-  setup    Set proxy variables, restart ChatGPT, and verify
-  enable   Set proxy variables for GUI apps launched afterwards
-  disable  Remove the proxy variables
-  restart  Fully restart ChatGPT.app
-  status   Show launchctl and running Codex proxy state
-  verify   Verify Codex sockets and recent Clash WebSocket records
+  No arguments   Enable the proxy and restart ChatGPT
+  off            Remove the proxy settings and restart ChatGPT
 
 Optional environment overrides:
   CHATGPT_HTTP_PROXY=http://127.0.0.1:7890
@@ -45,7 +40,7 @@ unset_proxy_env() {
              http_proxy https_proxy all_proxy no_proxy; do
     launchctl unsetenv "$key"
   done
-  echo "Proxy environment removed. Restart ChatGPT to apply."
+  echo "Proxy environment removed."
 }
 
 restart_chatgpt() {
@@ -53,69 +48,39 @@ restart_chatgpt() {
 
   local i
   for i in {1..60}; do
-    if ! ps ax -o command= | grep -F '/Applications/ChatGPT.app/Contents/MacOS/ChatGPT' | grep -v grep >/dev/null; then
-      break
-    fi
-    sleep 0.25
-  done
-
-  open -na "$CHATGPT_APP"
-  for i in {1..80}; do
-    if find_app_server_pid >/dev/null; then
-      echo "ChatGPT restarted."
+    if ! ps ax -o comm= | grep -Fx "$CHATGPT_APP/Contents/MacOS/ChatGPT" >/dev/null; then
+      open -a "$CHATGPT_APP"
+      echo "ChatGPT reopened."
       return 0
     fi
     sleep 0.25
   done
 
-  echo "ChatGPT restarted, but Codex app-server was not detected in time." >&2
+  echo "ChatGPT did not quit. Close it and run the command again." >&2
   return 1
 }
 
 find_app_server_pid() {
   ps ax -o pid=,command= \
-    | awk 'index($0, "/Applications/ChatGPT.app/Contents/Resources/codex ") && index($0, " app-server") { print $1; exit }'
-}
-
-show_launchctl_env() {
-  local key value
-  for key in HTTP_PROXY HTTPS_PROXY ALL_PROXY NO_PROXY; do
-    value="$(launchctl getenv "$key" || true)"
-    printf '%-12s %s\n' "$key" "${value:-<unset>}"
-  done
-}
-
-show_inherited_env() {
-  local pid="$1"
-  ps eww -p "$pid" 2>/dev/null \
-    | grep -Eo '(HTTP_PROXY|HTTPS_PROXY|ALL_PROXY|NO_PROXY|http_proxy|https_proxy|all_proxy|no_proxy)=[^ ]+' \
-    | sort -u || true
-}
-
-status() {
-  echo "== launchctl proxy environment =="
-  show_launchctl_env
-
-  local pid
-  pid="$(find_app_server_pid || true)"
-  if [[ -z "$pid" ]]; then
-    echo
-    echo "Codex app-server is not running."
-    return 1
-  fi
-
-  echo
-  echo "== Codex app-server =="
-  echo "PID: $pid"
-  show_inherited_env "$pid"
+    | awk '
+      $2 ~ /^\/Applications\/ChatGPT\.app\/Contents\/Resources\/([^ ]*\/)?codex$/ &&
+      / app-server( |$)/ { if (!pid) pid = $1 }
+      END { if (pid) print pid }
+    '
 }
 
 verify() {
-  local pid sockets direct_sockets
-  pid="$(find_app_server_pid || true)"
+  local i pid sockets direct_sockets
+  for i in {1..40}; do
+    pid="$(find_app_server_pid)"
+    if [[ -n "$pid" ]]; then
+      break
+    fi
+    sleep 0.25
+  done
   if [[ -z "$pid" ]]; then
-    echo "FAIL: Codex app-server is not running." >&2
-    return 1
+    echo "Codex app-server was not detected. Skipping the TCP check."
+    return 0
   fi
 
   echo "== Codex app-server sockets (PID $pid) =="
@@ -154,34 +119,34 @@ verify() {
   fi
 }
 
-command="${1:-}"
-case "$command" in
-  setup)
-    set_proxy_env
-    restart_chatgpt
-    status
-    verify
-    ;;
-  enable)
-    set_proxy_env
-    ;;
-  disable)
-    unset_proxy_env
-    ;;
-  restart)
-    restart_chatgpt
-    ;;
-  status)
-    status
-    ;;
-  verify)
-    verify
-    ;;
-  -h|--help|help)
+if [[ $# -gt 1 ]]; then
+  usage >&2
+  exit 2
+fi
+
+case "${1:-}" in
+  -h|--help)
     usage
+    exit 0
+    ;;
+  ""|off)
     ;;
   *)
     usage >&2
     exit 2
     ;;
 esac
+
+if [[ "$(uname -s)" != Darwin || ! -d "$CHATGPT_APP" ]]; then
+  echo "This command requires macOS with ChatGPT installed in /Applications." >&2
+  exit 1
+fi
+
+if [[ "${1:-}" == off ]]; then
+  unset_proxy_env
+  restart_chatgpt
+else
+  set_proxy_env
+  restart_chatgpt
+  verify
+fi

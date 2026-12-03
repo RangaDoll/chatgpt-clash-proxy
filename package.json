@@ -1,0 +1,17 @@
+{
+  "name": "chatgpt-clash-proxy",
+  "version": "0.1.0",
+  "description": "Use a local ClashX Pro proxy with ChatGPT and Codex on macOS",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/RangaDoll/chatgpt-clash-proxy.git"
+  },
+  "bin": {
+    "chatgpt-clash-proxy": "chatgpt-clash-proxy.sh"
+  },
+  "files": [
+    "chatgpt-clash-proxy.sh"
+  ],
+  "os": ["darwin"]
+}

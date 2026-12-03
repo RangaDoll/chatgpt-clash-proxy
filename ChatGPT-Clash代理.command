@@ -12,7 +12,7 @@ if [[ ! -x "$SCRIPT" ]]; then
   exit 1
 fi
 
-"$SCRIPT" setup
+"$SCRIPT"
 result=$?
 
 echo
