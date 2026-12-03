@@ -2,7 +2,7 @@
 
 ## 背景
 
-在 Mac 上使用 ChatGPT 桌面版或 Codex 时，直连不稳定可能反复触发 `Reconnecting 1/5`。如果你的客户端提供本地代理，可以用这个项目让请求走代理。只提供 VPN 隧道时，应在 VPN 客户端里通过全局路由或应用分流接管 ChatGPT 流量。
+在 Mac 上使用 ChatGPT 桌面版或 Codex 时，直连不稳定可能反复触发 `Reconnecting 1/5`。如果本机已运行 ClashX Pro(VPN)，可以用这个项目让请求走代理。
 
 ## 原理
 
