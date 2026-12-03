@@ -8,7 +8,7 @@
 
 脚本用 `launchctl` 在当前登录会话设置代理变量，再重启 ChatGPT，让它和 Codex 继承这些设置。其他随后启动的应用也可能读取它们。
 
-## 使用
+## 直接使用
 
 安装 Node.js 和 ChatGPT 桌面版（放在 `/Applications`），并启动 ClashX Pro 或其他本地代理。脚本默认连接本机 HTTP `7890` 和 SOCKS5 `7891` 端口。
 
@@ -21,7 +21,7 @@ npx github:RangaDoll/chatgpt-clash-proxy off   # 关闭代理
 
 可用 `CHATGPT_HTTP_PROXY` 和 `CHATGPT_ALL_PROXY` 指定其他地址。内置连接检查按默认端口判断，自定义端口可能被误报为直连。
 
-## 让 AI 检查是否适合你的 Mac
+## 让AI检查适合你的方案
 
 ```text
 请阅读 https://github.com/RangaDoll/chatgpt-clash-proxy 的 README 和主脚本，用只读检查判断这个方案是否适合我。
